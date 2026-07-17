@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Navigate } from 'react-router-dom';
+import { useAuth0 } from '@auth0/auth0-react';
 import AuthCard, { AuthLogo } from '../components/AuthCard';
 import LoginForm from '../components/LoginForm';
 import SignUpForm from '../components/SignUpForm';
@@ -16,7 +18,13 @@ const panelVariants = {
 };
 
 export default function LoginPage() {
+  const { isAuthenticated, isLoading } = useAuth0();
   const [mode, setMode] = useState<AuthMode>('login');
+
+  // If user is already logged in, send them straight to the dashboard
+  if (!isLoading && isAuthenticated) {
+    return <Navigate to="/profile" replace />;
+  }
 
   const switchTo = (next: AuthMode) => setMode(next);
 

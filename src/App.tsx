@@ -1,5 +1,5 @@
 import { Auth0Provider } from '@auth0/auth0-react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
 import LoginPage from './pages/Login';
@@ -7,6 +7,7 @@ import ProfilePage from './pages/Profile';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoadingSpinner from './components/LoadingSpinner';
 import { useAuth0 } from '@auth0/auth0-react';
+import type { AppState } from '@auth0/auth0-react';
 
 const domain = import.meta.env.VITE_AUTH0_DOMAIN as string;
 const clientId = import.meta.env.VITE_AUTH0_CLIENT_ID as string;
@@ -37,7 +38,11 @@ function AnimatedRoutes() {
   );
 }
 
-function App() {
+// Auth0Provider needs to be inside BrowserRouter so it can use useNavigate
+// to redirect to /profile after a successful login callback
+function Auth0ProviderWithNavigate({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate();
+
   if (!domain || !clientId) {
     return (
       <div className="gradient-bg">
@@ -67,6 +72,11 @@ function App() {
     );
   }
 
+  const onRedirectCallback = (appState?: AppState) => {
+    // After Auth0 redirects back, send the user to /profile (or wherever they were going)
+    navigate(appState?.returnTo ?? '/profile');
+  };
+
   return (
     <Auth0Provider
       domain={domain}
@@ -74,8 +84,17 @@ function App() {
       authorizationParams={{
         redirect_uri: window.location.origin,
       }}
+      onRedirectCallback={onRedirectCallback}
     >
-      <BrowserRouter>
+      {children}
+    </Auth0Provider>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Auth0ProviderWithNavigate>
         <div style={{ position: 'relative', minHeight: '100vh' }}>
           <div className="gradient-bg">
             <div className="gradient-orb" />
@@ -84,8 +103,8 @@ function App() {
             <AnimatedRoutes />
           </div>
         </div>
-      </BrowserRouter>
-    </Auth0Provider>
+      </Auth0ProviderWithNavigate>
+    </BrowserRouter>
   );
 }
 
